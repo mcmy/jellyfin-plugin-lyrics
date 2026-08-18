@@ -9,6 +9,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
+using Jellyfin.Plugin.Lyrics.Configuration;
 using Jellyfin.Plugin.Lyrics.Models;
 using MediaBrowser.Common.Extensions;
 using MediaBrowser.Common.Net;
@@ -16,6 +17,7 @@ using MediaBrowser.Controller.Lyrics;
 using MediaBrowser.Model.Lyrics;
 using MediaBrowser.Model.Providers;
 using Microsoft.Extensions.Logging;
+using OpenCCConverter = OpenCC.OpenCC;
 
 namespace Jellyfin.Plugin.Lyrics;
 
@@ -60,6 +62,9 @@ public class LyricsProvider : ILyricProvider
         "[HQ]"
     ];
 
+    private static readonly Func<string, string> TraditionalToSimplifiedConverter = OpenCCConverter.Converter("tw", "cn");
+    private static readonly Func<string, string> SimplifiedToTraditionalConverter = OpenCCConverter.Converter("cn", "tw");
+
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<LyricsProvider> _logger;
 
@@ -100,6 +105,8 @@ public class LyricsProvider : ILyricProvider
     private static bool ExcludeArtistName => LyricsPlugin.Instance?.Configuration.ExcludeArtistName ?? false;
 
     private static bool ExcludeAlbumName => LyricsPlugin.Instance?.Configuration.ExcludeAlbumName ?? false;
+
+    private static LyricsConversionMode ConversionMode => LyricsPlugin.Instance?.Configuration.ConversionMode ?? LyricsConversionMode.None;
 
     private static bool EnableDurationFilter => LyricsPlugin.Instance?.Configuration.EnableDurationFilter ?? true;
 
@@ -175,7 +182,7 @@ public class LyricsProvider : ILyricProvider
             if (string.Equals(splitId[1], SyncedSuffix, StringComparison.OrdinalIgnoreCase)
                 && !string.IsNullOrEmpty(response.SyncedLyrics))
             {
-                var stream = new MemoryStream(Encoding.UTF8.GetBytes(response.SyncedLyrics));
+                var stream = CreateLyricsStream(response.SyncedLyrics);
                 return new LyricResponse
                 {
                     Format = SyncedFormat,
@@ -186,7 +193,7 @@ public class LyricsProvider : ILyricProvider
             if (string.Equals(splitId[1], PlainSuffix, StringComparison.OrdinalIgnoreCase)
                 && !string.IsNullOrEmpty(response.PlainLyrics))
             {
-                var stream = new MemoryStream(Encoding.UTF8.GetBytes(response.PlainLyrics));
+                var stream = CreateLyricsStream(response.PlainLyrics);
                 return new LyricResponse
                 {
                     Format = PlainFormat,
@@ -551,7 +558,7 @@ public class LyricsProvider : ILyricProvider
 
         if (!string.IsNullOrEmpty(response.SyncedLyrics))
         {
-            var stream = new MemoryStream(Encoding.UTF8.GetBytes(response.SyncedLyrics));
+            var stream = CreateLyricsStream(response.SyncedLyrics);
             results.Add(new RemoteLyricInfo
             {
                 Id = $"{response.Id}_{SyncedSuffix}",
@@ -574,7 +581,7 @@ public class LyricsProvider : ILyricProvider
 
         if (!string.IsNullOrEmpty(response.PlainLyrics))
         {
-            var stream = new MemoryStream(Encoding.UTF8.GetBytes(response.PlainLyrics));
+            var stream = CreateLyricsStream(response.PlainLyrics);
             results.Add(new RemoteLyricInfo
             {
                 Id = $"{response.Id}_{PlainSuffix}",
@@ -596,5 +603,17 @@ public class LyricsProvider : ILyricProvider
         }
 
         return results;
+    }
+
+    private static MemoryStream CreateLyricsStream(string lyrics)
+    {
+        var convertedLyrics = ConversionMode switch
+        {
+            LyricsConversionMode.TraditionalToSimplified => TraditionalToSimplifiedConverter(lyrics),
+            LyricsConversionMode.SimplifiedToTraditional => SimplifiedToTraditionalConverter(lyrics),
+            _ => lyrics
+        };
+
+        return new MemoryStream(Encoding.UTF8.GetBytes(convertedLyrics));
     }
 }

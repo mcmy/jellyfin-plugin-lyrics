@@ -16,6 +16,21 @@
                             <input is="emby-checkbox" type="checkbox" id="useStrictSearch" />
                             <span>Use strict search.</span>
                         </label>
+                        <div class="inputContainer">
+                            <div class="inputLabel inputLabelUnfocused">Chinese character conversion</div>
+                            <label class="radioContainer">
+                                <input is="emby-radio" type="radio" name="conversionMode" value="0" />
+                                <span>Don't convert</span>
+                            </label>
+                            <label class="radioContainer">
+                                <input is="emby-radio" type="radio" name="conversionMode" value="1" />
+                                <span>Traditional Chinese to Simplified Chinese</span>
+                            </label>
+                            <label class="radioContainer">
+                                <input is="emby-radio" type="radio" name="conversionMode" value="2" />
+                                <span>Simplified Chinese to Traditional Chinese</span>
+                            </label>
+                        </div>
                         <label class="checkboxContainer" id="excludeArtistNameLabel">
                             <input is="emby-checkbox" type="checkbox" id="excludeArtistName" />
                             <span>Exclude artist name from the search parameters.</span>
@@ -98,6 +113,12 @@
                     document.querySelector('#lrclibBaseUrl').value = config.LrclibBaseUrl || '';
                     document.querySelector('#useStrictSearch').checked = config.UseStrictSearch;
 
+                    var conversionMode = parseInt(config.ConversionMode, 10);
+                    if (!Number.isFinite(conversionMode) || conversionMode < 0 || conversionMode > 2) {
+                        conversionMode = 0;
+                    }
+                    document.querySelector('input[name="conversionMode"][value="' + conversionMode + '"]').checked = true;
+
                     if (config.UseStrictSearch) {
                         document.querySelector('#excludeArtistNameLabel').classList.add('hide');
                         document.querySelector('#excludeAlbumNameLabel').classList.add('hide');
@@ -132,6 +153,8 @@
 
                     config.LrclibBaseUrl = (document.querySelector('#lrclibBaseUrl').value || '').trim();
                     config.UseStrictSearch = document.querySelector('#useStrictSearch').checked;
+                    var conversionMode = parseInt(document.querySelector('input[name="conversionMode"]:checked').value, 10);
+                    config.ConversionMode = Number.isFinite(conversionMode) ? Math.max(0, Math.min(conversionMode, 2)) : 0;
                     config.ExcludeArtistName = document.querySelector('#excludeArtistName').checked;
                     config.ExcludeAlbumName = document.querySelector('#excludeAlbumName').checked;
 

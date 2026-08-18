@@ -26,7 +26,7 @@ Looking for **v10.10.7 support**? -> https://github.com/Felitendo/jellyfin-plugi
    - Restart Jellyfin
 3. Add the plugin repository URL to Jellyfin:
    ```
-   https://raw.githubusercontent.com/Felitendo/jellyfin-plugin-lyrics/master/manifest.json
+   https://raw.githubusercontent.com/mcmy/jellyfin-plugin-lyrics/master/manifest.json
    ```
 4. Open the **Plugin Catalog** in your Jellyfin dashboard  
 5. Look for **"Lyrics"** under the **Metadata** category and install it

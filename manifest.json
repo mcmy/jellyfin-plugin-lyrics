@@ -4,7 +4,7 @@
         "name": "Lyrics",
         "description": "Lyrics plugin that downloads lyrics from lrclib.net with configurable search options\n",
         "overview": "Lyrics plugin with configurable search options and automatic library scanning",
-        "owner": "Felitendo",
+        "owner": "mcmy",
         "category": "Metadata",
         "versions": [
             {

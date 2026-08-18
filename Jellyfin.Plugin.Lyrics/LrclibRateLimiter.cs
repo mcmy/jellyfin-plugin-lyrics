@@ -27,7 +27,7 @@ internal static class LrclibRateLimiter
         new("jellyfin-plugin-lyrics", ResolveVersion());
 
     private static readonly ProductInfoHeaderValue _uaComment =
-        new("(+https://github.com/Felitendo/jellyfin-plugin-lyrics)");
+        new("(+https://github.com/mcmy/jellyfin-plugin-lyrics)");
 
     private static DateTime _earliestNextRequestUtc = DateTime.MinValue;
 
