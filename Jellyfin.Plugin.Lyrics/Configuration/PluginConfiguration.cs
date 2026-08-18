@@ -4,6 +4,27 @@ using MediaBrowser.Model.Plugins;
 namespace Jellyfin.Plugin.Lyrics.Configuration;
 
 /// <summary>
+/// Chinese character conversion mode for downloaded lyrics.
+/// </summary>
+public enum LyricsConversionMode
+{
+    /// <summary>
+    /// Do not convert lyrics.
+    /// </summary>
+    None = 0,
+
+    /// <summary>
+    /// Convert Traditional Chinese lyrics to Simplified Chinese.
+    /// </summary>
+    TraditionalToSimplified = 1,
+
+    /// <summary>
+    /// Convert Simplified Chinese lyrics to Traditional Chinese.
+    /// </summary>
+    SimplifiedToTraditional = 2
+}
+
+/// <summary>
 /// Configuration for lyrics plugin.
 /// </summary>
 public class PluginConfiguration : BasePluginConfiguration
@@ -53,6 +74,11 @@ public class PluginConfiguration : BasePluginConfiguration
     /// Gets or sets a value indicating whether to filter LRCLIB matches by track duration.
     /// </summary>
     public bool EnableDurationFilter { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets the Chinese character conversion mode for downloaded lyrics.
+    /// </summary>
+    public LyricsConversionMode ConversionMode { get; set; } = LyricsConversionMode.None;
 
     /// <summary>
     /// Gets or sets the duration tolerance in seconds for accepting an LRCLIB match.

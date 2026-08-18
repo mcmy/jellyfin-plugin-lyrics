@@ -16,6 +16,13 @@
                             <input is="emby-checkbox" type="checkbox" id="useStrictSearch" />
                             <span>Use strict search.</span>
                         </label>
+                        <div class="selectContainer">
+                            <select is="emby-select" id="conversionMode" label="Chinese lyrics script" aria-label="Chinese lyrics script">
+                                <option value="None">Keep original</option>
+                                <option value="TraditionalToSimplified">Simplified Chinese</option>
+                                <option value="SimplifiedToTraditional">Traditional Chinese</option>
+                            </select>
+                        </div>
                         <label class="checkboxContainer" id="excludeArtistNameLabel">
                             <input is="emby-checkbox" type="checkbox" id="excludeArtistName" />
                             <span>Exclude artist name from the search parameters.</span>
@@ -98,6 +105,18 @@
                     document.querySelector('#lrclibBaseUrl').value = config.LrclibBaseUrl || '';
                     document.querySelector('#useStrictSearch').checked = config.UseStrictSearch;
 
+                    var conversionModes = ['None', 'TraditionalToSimplified', 'SimplifiedToTraditional'];
+                    var conversionMode = config.ConversionMode;
+                    if (conversionModes.indexOf(conversionMode) === -1) {
+                        conversionMode = 'None';
+                    }
+                    var conversionModeSelect = document.querySelector('#conversionMode');
+                    conversionModeSelect.value = conversionMode;
+                    if (conversionModeSelect.value !== conversionMode) {
+                        conversionModeSelect.selectedIndex = conversionModes.indexOf(conversionMode);
+                    }
+                    conversionModeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+
                     if (config.UseStrictSearch) {
                         document.querySelector('#excludeArtistNameLabel').classList.add('hide');
                         document.querySelector('#excludeAlbumNameLabel').classList.add('hide');
@@ -132,6 +151,7 @@
 
                     config.LrclibBaseUrl = (document.querySelector('#lrclibBaseUrl').value || '').trim();
                     config.UseStrictSearch = document.querySelector('#useStrictSearch').checked;
+                    config.ConversionMode = document.querySelector('#conversionMode').value;
                     config.ExcludeArtistName = document.querySelector('#excludeArtistName').checked;
                     config.ExcludeAlbumName = document.querySelector('#excludeAlbumName').checked;
 

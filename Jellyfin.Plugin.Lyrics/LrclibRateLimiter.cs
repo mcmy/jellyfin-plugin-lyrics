@@ -18,7 +18,8 @@ internal static class LrclibRateLimiter
     private const int Max429Retries = 1;
 
     private static readonly TimeSpan MinimumGap = TimeSpan.FromMilliseconds(200);
-    private static readonly TimeSpan MaxRetryAfter = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan MaxRetryAfter = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan FallbackRetryAfter = TimeSpan.FromSeconds(5);
 
     private static readonly SemaphoreSlim _gate = new(1, 1);
@@ -47,26 +48,36 @@ internal static class LrclibRateLimiter
         ILogger logger,
         CancellationToken cancellationToken)
     {
-        for (var attempt = 0; ; attempt++)
+        using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutSource.CancelAfter(RequestTimeout);
+
+        try
         {
-            await WaitForSlotAsync(cancellationToken).ConfigureAwait(false);
-
-            var request = requestFactory();
-            ApplyUserAgent(request);
-            var response = await client
-                .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
-                .ConfigureAwait(false);
-
-            if (response.StatusCode != HttpStatusCode.TooManyRequests || attempt >= Max429Retries)
+            for (var attempt = 0; ; attempt++)
             {
-                return response;
+                await WaitForSlotAsync(timeoutSource.Token).ConfigureAwait(false);
+
+                var request = requestFactory();
+                ApplyUserAgent(request);
+                var response = await client
+                    .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeoutSource.Token)
+                    .ConfigureAwait(false);
+
+                if (response.StatusCode != HttpStatusCode.TooManyRequests || attempt >= Max429Retries)
+                {
+                    return response;
+                }
+
+                var retryAfter = ResolveRetryAfter(response.Headers.RetryAfter);
+                logger.LogWarning("LRCLIB returned 429, backing off for {Delay}.", retryAfter);
+                response.Dispose();
+
+                await BumpWatermarkAsync(DateTime.UtcNow.Add(retryAfter), timeoutSource.Token).ConfigureAwait(false);
             }
-
-            var retryAfter = ResolveRetryAfter(response.Headers.RetryAfter);
-            logger.LogWarning("LRCLIB returned 429, backing off for {Delay}.", retryAfter);
-            response.Dispose();
-
-            await BumpWatermarkAsync(DateTime.UtcNow.Add(retryAfter), cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new HttpRequestException($"LRCLIB request timed out after {RequestTimeout.TotalSeconds} seconds.", ex);
         }
     }
 

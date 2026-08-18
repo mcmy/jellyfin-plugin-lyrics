@@ -11,6 +11,7 @@ description: >
 category: "Metadata"
 artifacts:
   - "Jellyfin.Plugin.Lyrics.dll"
+  - "OpenCC.dll"
 changelog: |-
   ## v1.6.6.0
   ### Fixes
